@@ -25,6 +25,16 @@
   <!-- Extension points defined by the plugin.
        Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
   <extensions defaultExtensionNs="com.intellij">
-
+    <applicationService serviceImplementation="com.example.demo1.SoloModeService"/>
+    
+    <toolWindow id="SoloMode" factoryClass="com.example.demo1.SoloModeUI" title="Solo Mode" icon="AllIcons.General.ProjectView"/>
   </extensions>
+
+  <actions>
+    <action id="SoloModeToggleAction" class="com.example.demo1.SoloModeToggleAction" text="Toggle Solo Mode" description="Toggle between normal and solo mode">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <keyboard-shortcut keymap="Windows and Linux" first-keystroke="ctrl alt S"/>
+      <keyboard-shortcut keymap="Mac OS X" first-keystroke="meta alt S"/>
+    </action>
+  </actions>
 </idea-plugin>
