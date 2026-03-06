@@ -14,6 +14,7 @@ class SoloModeService {
     private val isSoloMode = ConcurrentHashMap<Project, Boolean>()
     private val originalStates = ConcurrentHashMap<Project, Map<String, Boolean>>()
     private val originalComponents = ConcurrentHashMap<Project, MutableList<JComponent>>()
+    private val soloPanels = ConcurrentHashMap<Project, JComponent>()
 
     companion object {
         @JvmStatic
@@ -61,14 +62,9 @@ class SoloModeService {
             frame?.let {
                 val contentPane = it.contentPane
                 
-                // 移除 solo 面板
-                for (i in contentPane.componentCount - 1 downTo 0) {
-                    val component = contentPane.getComponent(i)
-                    if (component is javax.swing.JPanel && component.components.any { it is javax.swing.JLabel && it.text == "Solo Mode - Focused Work Environment" }) {
-                        contentPane.remove(component)
-                        break
-                    }
-                }
+                // 隐藏 solo 面板
+                val soloPanel = soloPanels[project]
+                soloPanel?.isVisible = false
                 
                 // 恢复原始组件的可见性
                 val components = originalComponents[project]
@@ -90,7 +86,7 @@ class SoloModeService {
             }
 
             originalStates.remove(project)
-            originalComponents.remove(project)
+            // 保留 originalComponents 和 soloPanels，以便下次进入 solo 模式时使用
         }
 
         isSoloMode[project] = false
@@ -102,21 +98,32 @@ class SoloModeService {
         frame?.let {
             val contentPane = it.contentPane
             
-            // 保存原始组件
-            val components = mutableListOf<JComponent>()
-            for (i in 0 until contentPane.componentCount) {
-                components.add(contentPane.getComponent(i) as JComponent)
+            // 保存原始组件（仅在首次进入时）
+            if (!originalComponents.containsKey(project)) {
+                val components = mutableListOf<JComponent>()
+                for (i in 0 until contentPane.componentCount) {
+                    components.add(contentPane.getComponent(i) as JComponent)
+                }
+                originalComponents[project] = components
             }
-            originalComponents[project] = components
             
             // 隐藏所有原始组件
-            components.forEach { component ->
+            originalComponents[project]?.forEach { component ->
                 component.isVisible = false
             }
             
-            // 添加 solo 面板
-            val soloPanel = createSoloModePanel()
-            contentPane.add(soloPanel)
+            // 检查是否已有 solo 面板
+            var soloPanel = soloPanels[project]
+            if (soloPanel == null) {
+                // 创建新的 solo 面板
+                soloPanel = createSoloModePanel()
+                contentPane.add(soloPanel)
+                soloPanels[project] = soloPanel
+            } else {
+                // 显示已有的 solo 面板
+                soloPanel.isVisible = true
+            }
+            
             contentPane.revalidate()
             contentPane.repaint()
         }
